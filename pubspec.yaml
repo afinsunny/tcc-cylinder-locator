@@ -1,5 +1,5 @@
-name: tcc_cylinder_locator
-description: "A new Flutter project."
+﻿name: tcc_cylinder_locator
+description: "TCC Cylinder Locator POC - read cylinder IDs from stack photos."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -65,6 +65,10 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Sample photos for the in-app "Test OCR on sample photos" screen.
+  assets:
+    - test_photos/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

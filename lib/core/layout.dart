@@ -1,4 +1,4 @@
-import 'geometry.dart';
+﻿import 'geometry.dart';
 
 /// Row/column position of one box. Row 1 = top, column 1 = left.
 class GridPos {
@@ -6,7 +6,8 @@ class GridPos {
   final int col;
   const GridPos(this.row, this.col);
   @override
-  bool operator ==(Object o) => o is GridPos && o.row == row && o.col == col;
+  bool operator ==(Object other) =>
+      other is GridPos && other.row == row && other.col == col;
   @override
   int get hashCode => Object.hash(row, col);
   @override
