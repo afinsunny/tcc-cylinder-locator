@@ -334,7 +334,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
     final where = loc == null
         ? 'not found in records'
-        : 'Slot ${loc.stack.slotName} · Row ${loc.cylinder.row} · '
+        : '${loc.stack.godown} · Slot ${loc.stack.slotName} · Row ${loc.cylinder.row} · '
             'Col ${loc.cylinder.col}'
             '${loc.cylinder.status == CylinderStatus.released ? ' · RELEASED' : ''}';
     return ListTile(
