@@ -47,5 +47,12 @@ CI: `.github/workflows/android-release.yml` builds the release APK on every push
 - Release APK is signed with the debug key (POC only). Android only; iOS later.
 - Reading at 4 angles takes a few seconds per photo on mid-range phones.
 
+## Build status (home laptop, 03-12-2026)
+- `flutter analyze`: no issues. `flutter test`: 29/29 pass.
+- **Debug APK builds**: `build\app\outputs\flutter-apk\app-debug.apk` (~195 MB, all CPU types, debug mode: slower than release).
+- **Release APK can't be built on this laptop**: Windows **Smart App Control** blocks Flutter's unsigned `gen_snapshot.exe` (needed for release builds). The release APK comes from GitHub Actions once the repo is on GitHub. Turning Smart App Control off would fix it locally, but Windows can't turn it back on without a reinstall, so I left it alone.
+- R8 (release shrinker) passes with the ML Kit rules in `android/app/proguard-rules.pro`.
+
 ## OCR results
-_Not measured yet: no Android phone or emulator was connected to the build laptop._
+_Not measured yet: no Android phone or emulator was connected to the build laptop. To measure: connect a phone with USB debugging, then run
+`flutter test integration_test/ocr_samples_test.dart -d <device-id>` (prints a report), or install the APK and use Records → ⋮ → Test OCR on sample photos._

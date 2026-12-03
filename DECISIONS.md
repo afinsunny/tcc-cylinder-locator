@@ -38,6 +38,9 @@ Small decisions made while building the POC. Change any of them if they don't fi
 - `minSdk` = Flutter default 24 (ML Kit needs 21+). Target/compile SDK 36.
 - **No CAMERA permission in the manifest on purpose**: `image_picker` uses the system camera app. Declaring CAMERA without asking for it at runtime would make the camera intent crash.
 - Release APK is signed with the debug key (POC only). Needs a real keystore before distribution.
+- R8 needs `-dontwarn` rules for the non-Latin ML Kit recognizers the plugin references but we don't bundle (`android/app/proguard-rules.pro`).
+- The new Android command-line tools (v24, "Android CLI") use `/` package paths (`ndk/28.2.13676358`) and Gradle's auto-install of the NDK failed, so `platforms/android-36`, `build-tools/36.0.0` and `ndk/28.2.13676358` are installed up front with `sdkmanager`.
+- **Release builds happen in CI only.** Windows Smart App Control on the home laptop blocks Flutter's unsigned `gen_snapshot.exe`. I did not change that security setting (turning it off can't be undone without reinstalling Windows). Debug APKs build fine locally.
 - The two test photos are bundled as assets (~230 KB) for the "Test OCR on sample photos" screen (Records → ⋮ menu).
 
 ## CI
