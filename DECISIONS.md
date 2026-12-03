@@ -14,6 +14,7 @@ Small decisions made while building the POC. Change any of them if they don't fi
 - `T.W-…`, `T.D-…`, `T.DUE-…`, `TCC` never match because they don't start with `G C`.
 - **Rotation**: each photo is read 4 times (0/90/180/270°). Boxes are mapped back to the original photo. Duplicates (same ID, or overlapping boxes) are merged, keeping the most confident read.
 - Photos are normalised before OCR: EXIF rotation applied, longest side capped at 3000 px, re-saved as JPEG. The saved stack photo is this normalised copy, so boxes always line up.
+- **Find typeahead**: matches the typed text anywhere in the ID after removing case, dots, dashes and spaces (`55-2` → `552`). IDs that start with it (with or without `GC`) are listed first; max 50 suggestions. Enter/search opens an exact match, or the only suggestion. "Did you mean" (1 character off) shows only when nothing contains the text.
 - Confusable digits that are real digits (1↔7, 5↔6↔8, 0↔8) can't be fixed by rules. Instead: the user can edit any ID, Find shows "did you mean" (1 character off), and order verification flags "might be" near matches.
 
 ## Rows and columns
@@ -23,10 +24,11 @@ Small decisions made while building the POC. Change any of them if they don't fi
 ## Data
 - One JSON file `tcc_data.json` in the app documents folder; photos in `photos/`. All access goes through `CylinderRepository` (`lib/data/cylinder_repository.dart`); `JsonCylinderRepository` is the only implementation. A .NET Web API version can implement the same interface.
 - Writes go to a temp file then rename (no half-written file after a crash).
-- **Re-scanning the same slot name replaces** the old stack for that slot (slot names compared case-insensitively, trimmed).
-- **A cylinder is only in one place**: saving a stack removes the same IDs from other stacks (the cylinder moved).
-- Duplicate IDs in one photo are reduced to one when saving.
-- Released cylinders stay in their stack record with status `released` (history); a new scan of the slot clears them.
+- **Godowns (03-12-2026)**: every scan has a `godown` (free text with suggestions, default `Godown 1`). A slot is godown + slot name (both compared case-insensitively, trimmed), so `A-01` in Godown 1 and Godown 2 are different slots. JSON written before this has no `godown`: it is read as `Godown 1` (schemaVersion 2).
+- **Every scan is kept as history (03-12-2026)** — this REVERSES the earlier "re-scanning a slot replaces the old stack" and "saving removes the IDs from other stacks" rules. Now: the **newest scan of a slot** says what is in that slot; a cylinder's **current place** is the newest of those latest scans that contains it. Find, Orders and the Scan duplicate check use the current place. Old scans are never edited (except released status, below). Logic: `lib/core/inventory.dart`.
+- Deleting a scan in Records deletes only that scan + photo; if it was the latest, the previous scan of that slot becomes current again.
+- **Duplicates on Scan**: a 2nd read of the same ID in one photo is never saved; an ID whose current place is ANOTHER slot is not saved unless the user switches on "Move here" (then this newer scan becomes its current place). Re-scanning the same slot is not a duplicate. Duplicates are shown (orange box + `DUPLICATE`, count chip, list with where the other one is) instead of being silently dropped.
+- Released status is set on the cylinder in every scan that holds that ID (so history shows it too). A newer scan of the slot that still sees the cylinder makes it `stored` again; one that doesn't see it means it is no longer anywhere.
 - Export shares the JSON (no photos). Import **replaces** all data after a confirm; a broken file is rejected and current data is kept.
 
 ## Release orders
