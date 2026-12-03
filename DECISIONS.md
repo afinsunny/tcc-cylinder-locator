@@ -1,0 +1,44 @@
+# Decisions log
+
+Small decisions made while building the POC. Change any of them if they don't fit.
+
+## Tooling
+- **Toolchain lives inside the project** in `.tools\` (git-ignored): Flutter 3.50.1 stable, Temurin JDK 17, Android command-line tools + SDK. Pub and Gradle caches (`PUB_CACHE`, `GRADLE_USER_HOME`, `ANDROID_USER_HOME`) also point into `.tools\`. Load it with `. .\scripts\env.ps1`. Reason: work only inside the project folder, no admin rights.
+- Flutter/Dart still write small settings and analyzer cache files in the Windows user profile, which can't be redirected: `%APPDATA%\.flutter_settings`, `.flutter_tool_state`, `.dart-tool`, `%LOCALAPPDATA%\.dartServer`, `%LOCALAPPDATA%\Dart`. Analytics are turned off. Safe to delete when the toolchain is removed.
+- **Git identity** for this repo is set locally: `Afin <5626750+afinsunny@users.noreply.github.com>` (GitHub no-reply address, so your real email is never in public commits).
+- Flutter 3.50 template uses `package:material_ui` (Material moved out of the core `flutter` package). The app imports that.
+
+## ID format and OCR
+- The ID pattern lives in **one file**: `lib/core/id_config.dart`. Default accepts `G.C-` + 3-4 digits + `-` + 2 digits and normalises to `G.C-1841-54`.
+- The pattern is tolerant: dot/space/dash optional, `6` accepted for `G`, and letters OCR confuses with digits (O/Q/D→0, I/L/|→1, S→5, B→8, Z→2) are fixed **only inside the digit part**. At least 3 real digits are required so random words don't become IDs.
+- `T.W-…`, `T.D-…`, `T.DUE-…`, `TCC` never match because they don't start with `G C`.
+- **Rotation**: each photo is read 4 times (0/90/180/270°). Boxes are mapped back to the original photo. Duplicates (same ID, or overlapping boxes) are merged, keeping the most confident read.
+- Photos are normalised before OCR: EXIF rotation applied, longest side capped at 3000 px, re-saved as JPEG. The saved stack photo is this normalised copy, so boxes always line up.
+- Confusable digits that are real digits (1↔7, 5↔6↔8, 0↔8) can't be fixed by rules. Instead: the user can edit any ID, Find shows "did you mean" (1 character off), and order verification flags "might be" near matches.
+
+## Rows and columns
+- Row/column comes from the text box centres: sorted by Y, a new row starts when the gap is > 2× the median text height; within a row, sorted by X. Row 1 = top, column 1 = left. Factor is a parameter in `lib/core/layout.dart`.
+- Limits: assumes the photo is taken roughly front-on. Strong perspective (a stack going into the distance) gives wrong rows. Missing IDs (unread caps) are not counted as gaps.
+
+## Data
+- One JSON file `tcc_data.json` in the app documents folder; photos in `photos/`. All access goes through `CylinderRepository` (`lib/data/cylinder_repository.dart`); `JsonCylinderRepository` is the only implementation. A .NET Web API version can implement the same interface.
+- Writes go to a temp file then rename (no half-written file after a crash).
+- **Re-scanning the same slot name replaces** the old stack for that slot (slot names compared case-insensitively, trimmed).
+- **A cylinder is only in one place**: saving a stack removes the same IDs from other stacks (the cylinder moved).
+- Duplicate IDs in one photo are reduced to one when saving.
+- Released cylinders stay in their stack record with status `released` (history); a new scan of the slot clears them.
+- Export shares the JSON (no photos). Import **replaces** all data after a confirm; a broken file is rejected and current data is kept.
+
+## Release orders
+- IDs are pasted one per line (commas/semicolons also work); `1841-54` without `G.C-` is accepted. Lines that are not IDs are skipped with a message; duplicates are removed.
+- Verification: order ID ✅ if read in the photo, ❌ if not; IDs in the photo that are not in the order are listed as **wrong cylinders**. "Order Verified" only when nothing is missing AND nothing is wrong.
+- When verified, the user taps **"Mark cylinders as released"** (one tap) rather than it happening automatically, because the user may still fix OCR mistakes on the same screen.
+
+## Android
+- `minSdk` = Flutter default 24 (ML Kit needs 21+). Target/compile SDK 36.
+- **No CAMERA permission in the manifest on purpose**: `image_picker` uses the system camera app. Declaring CAMERA without asking for it at runtime would make the camera intent crash.
+- Release APK is signed with the debug key (POC only). Needs a real keystore before distribution.
+- The two test photos are bundled as assets (~230 KB) for the "Test OCR on sample photos" screen (Records → ⋮ menu).
+
+## CI
+- `.github/workflows/android-release.yml`: on push to `main` → analyze, test, build release APK, create GitHub Release tagged `build-<run number>` with the APK attached. Not active yet (no GitHub remote).

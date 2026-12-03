@@ -1,4 +1,4 @@
-﻿import 'geometry.dart';
+import 'geometry.dart';
 
 /// Row/column position of one box. Row 1 = top, column 1 = left.
 class GridPos {
