@@ -4,12 +4,14 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../core/id_parser.dart';
+import '../core/inventory.dart';
 import '../models/models.dart';
 import 'cylinder_repository.dart';
 
 /// Stores everything in `<baseDir>/tcc_data.json`; photos in `<baseDir>/photos`.
 class JsonCylinderRepository implements CylinderRepository {
-  static const int schemaVersion = 1;
+  /// 2: scans have a `godown`; every scan is kept (history).
+  static const int schemaVersion = 2;
   final Directory baseDir;
 
   List<CylinderStack> _stacks = [];
@@ -40,11 +42,11 @@ class JsonCylinderRepository implements CylinderRepository {
   }
 
   String _toJsonString() => const JsonEncoder.withIndent('  ').convert({
-        'schemaVersion': schemaVersion,
-        'savedAt': DateTime.now().toIso8601String(),
-        'stacks': _stacks.map((s) => s.toJson()).toList(),
-        'orders': _orders.map((o) => o.toJson()).toList(),
-      });
+    'schemaVersion': schemaVersion,
+    'savedAt': DateTime.now().toIso8601String(),
+    'stacks': _stacks.map((s) => s.toJson()).toList(),
+    'orders': _orders.map((o) => o.toJson()).toList(),
+  });
 
   Future<void> _persist() async {
     await baseDir.create(recursive: true);
@@ -61,8 +63,10 @@ class JsonCylinderRepository implements CylinderRepository {
   }
 
   @override
-  Future<CylinderStack> saveStack(CylinderStack stack,
-      {String? sourcePhotoPath}) async {
+  Future<CylinderStack> saveStack(
+    CylinderStack stack, {
+    String? sourcePhotoPath,
+  }) async {
     await _ensureLoaded();
     var toSave = stack;
     if (sourcePhotoPath != null && sourcePhotoPath.isNotEmpty) {
@@ -77,27 +81,14 @@ class JsonCylinderRepository implements CylinderRepository {
       toSave = stack.copyWith(photoPath: dest);
     }
 
-    // Same slot scanned again -> replace the old stack for that slot.
-    final slotKey = toSave.slotName.trim().toLowerCase();
-    final replaced = _stacks
-        .where((s) =>
-            s.id == toSave.id || s.slotName.trim().toLowerCase() == slotKey)
-        .toList();
-    for (final old in replaced) {
+    // Every scan is kept as history. Only a re-save of the SAME scan id
+    // replaces it. "Where is it now" is worked out from the newest scans
+    // (see core/inventory.dart), so older scans are never changed here.
+    final idx = _stacks.indexWhere((s) => s.id == toSave.id);
+    if (idx >= 0) {
+      final old = _stacks.removeAt(idx);
       if (old.photoPath != toSave.photoPath) await _deleteFile(old.photoPath);
     }
-    _stacks.removeWhere((s) => replaced.contains(s));
-
-    // A cylinder can only be in one place: remove its IDs from other stacks.
-    final ids = toSave.cylinders.map((c) => IdParser.compact(c.id)).toSet();
-    _stacks = [
-      for (final s in _stacks)
-        s.copyWith(
-            cylinders: s.cylinders
-                .where((c) => !ids.contains(IdParser.compact(c.id)))
-                .toList())
-    ];
-
     _stacks.add(toSave);
     await _persist();
     return toSave;
@@ -122,13 +113,13 @@ class JsonCylinderRepository implements CylinderRepository {
   @override
   Future<CylinderLocation?> findCylinder(String id) async {
     await _ensureLoaded();
-    final key = IdParser.compact(id);
-    for (final s in _stacks) {
-      for (final c in s.cylinders) {
-        if (IdParser.compact(c.id) == key) return CylinderLocation(c, s);
-      }
-    }
-    return null;
+    return currentLocations(_stacks)[IdParser.compact(id)];
+  }
+
+  @override
+  Future<Map<String, CylinderLocation>> getCurrentLocations() async {
+    await _ensureLoaded();
+    return currentLocations(_stacks);
   }
 
   @override
@@ -160,18 +151,21 @@ class JsonCylinderRepository implements CylinderRepository {
     if (idx < 0) return;
     final now = DateTime.now();
     final order = _orders[idx];
-    _orders[idx] =
-        order.copyWith(status: OrderStatus.verified, verifiedAt: now);
+    _orders[idx] = order.copyWith(
+      status: OrderStatus.verified,
+      verifiedAt: now,
+    );
     final keys = order.cylinderIds.map(IdParser.compact).toSet();
     _stacks = [
       for (final s in _stacks)
-        s.copyWith(cylinders: [
-          for (final c in s.cylinders)
-            keys.contains(IdParser.compact(c.id))
-                ? c.copyWith(
-                    status: CylinderStatus.released, releasedAt: now)
-                : c
-        ])
+        s.copyWith(
+          cylinders: [
+            for (final c in s.cylinders)
+              keys.contains(IdParser.compact(c.id))
+                  ? c.copyWith(status: CylinderStatus.released, releasedAt: now)
+                  : c,
+          ],
+        ),
     ];
     await _persist();
   }
