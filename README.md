@@ -15,7 +15,7 @@ OCR is Google ML Kit text recognition: **on the phone, works offline**. Data is 
 Cylinder ID format: `G.C-` + 3-4 digits + `-` + 2 digits. Defined in one place: `lib/core/id_config.dart`.
 
 ## How to test on a phone (5 steps)
-1. Install the APK (from the GitHub Release, or `build\app\outputs\flutter-apk\app-release.apk`); allow "install unknown apps".
+1. Install the APK (latest from https://github.com/afinsunny/tcc-cylinder-locator/releases/latest, or `build\app\outputs\flutter-apk\app-release.apk`); allow "install unknown apps".
 2. Records → ⋮ → **Test OCR on sample photos** → Run. Compare found IDs with the expected list.
 3. Scan: godown `Godown 1`, slot `A-01` → Take photo of a stack (front-on, caps filling the frame) → check the count and boxes → Save. Scan the same photo again as slot `A-02`: every ID is shown orange as `DUPLICATE` with "Already saved: Godown 1 · slot A-01 …".
 4. Find: type `18` (or any part of an ID) → tap a suggestion → check godown/slot/row/column and the highlighted photo. Records: open Godown 1 → A-01 → see every scan.
@@ -52,7 +52,7 @@ CI: `.github/workflows/android-release.yml` builds the release APK on every push
 ## Build status (home laptop, 03-12-2026)
 - `flutter analyze`: no issues. `flutter test`: 42/42 pass.
 - **Debug APK builds**: `build\app\outputs\flutter-apk\app-debug.apk` (~230 MB, all CPU types, debug mode: slower than release).
-- **Release APK can't be built on this laptop**: Windows **Smart App Control** blocks Flutter's unsigned `gen_snapshot.exe` (needed for release builds). The release APK comes from GitHub Actions once the repo is on GitHub. Turning Smart App Control off would fix it locally, but Windows can't turn it back on without a reinstall, so I left it alone.
+- **Release APK can't be built on this laptop**: Windows **Smart App Control** blocks Flutter's unsigned `gen_snapshot.exe` (needed for release builds). The release APK comes from GitHub Actions (Releases page). Turning Smart App Control off would fix it locally, but Windows can't turn it back on without a reinstall, so I left it alone.
 - R8 (release shrinker) passes with the ML Kit rules in `android/app/proguard-rules.pro`.
 
 ## OCR results
