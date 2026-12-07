@@ -50,3 +50,11 @@ app.*.map.json
 # Project-local toolchain (Flutter, JDK, Android SDK, caches)
 .tools/
 
+
+# Secrets and local config (never commit)
+local.properties
+key.properties
+*.jks
+*.keystore
+.env
+.env.*
