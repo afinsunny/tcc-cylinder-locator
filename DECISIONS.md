@@ -47,3 +47,5 @@ Small decisions made while building the POC. Change any of them if they don't fi
 
 ## CI
 - `.github/workflows/android-release.yml`: on push to `main` → analyze, test, build release APK, create GitHub Release tagged `build-<run number>` with the APK attached. Not active yet (no GitHub remote).
+
+- **CI uses JDK 21 (2026-12-07).** The release build failed in Android lint (`lintVitalAnalyzeRelease` on `image_picker_android`) with `NoSuchMethodError: List.removeLast()`, a Java 21 API. Current Android lint tooling needs JDK 21, so the workflow now sets up Temurin 21.
